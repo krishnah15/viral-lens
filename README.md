@@ -156,10 +156,16 @@ sources, check citations on the server, scope every query by user, switch versio
 documents as untrusted, and add tests for extraction, chunking and citation parsing.
 
 **One place the AI was wrong, and how I caught it.** The first PDF extractor Claude wrote decided where table
-columns are by measuring the horizontal gap between text items. I asked for a unit test that builds a real
-PDF with a two-column table (`api/test/ingest.test.ts`). It failed: `Gold support $1,200` came out as one
-cell. pdf.js inserts whitespace items that span the gap between columns, so every gap measured as zero and
-tables were flattened into sentences, which is exactly the "long PDFs full of tables" case users asked about.
-The fix was to ignore whitespace-only items and measure gaps between real text. Without a test on a real PDF
-this would have shipped. The same test run also caught a chunker bug that dropped the last chunk of a
-document when its text repeated the previous line.
+columns are by measuring the horizontal gap between text items. The unit test that builds a real PDF with a
+two-column table (`api/test/ingest.test.ts`) failed: `Gold support $1,200` came out as one cell. pdf.js inserts
+whitespace items that span the gap between columns, so every gap measured as zero and tables were flattened
+into sentences, which is exactly the "long PDFs full of tables" case users asked about. The fix was to ignore
+whitespace-only items and measure gaps between real text. The lesson I took: test parsing against real files,
+not hand-made inputs that encode the same assumption as the code.
+
+Two more caught by running real questions end to end rather than trusting unit tests:
+
+- Every answer came back marked "not linked to any passage". The prompt asked for `[1]`-style citations, but
+  gpt-oss writes `【1】`. The parser now accepts both, with a regression test.
+- In an answer with a fee table, a single citation after the last row made the whole table look sourced. A
+  citation now covers only the line it sits on, and figures in uncited text are shown to the user.
