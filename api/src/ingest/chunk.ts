@@ -122,21 +122,3 @@ export function chunkPages(pages: Page[]): Chunk[] {
   return chunks;
 }
 
-/**
- * Splits a chunk into small passages for Claude's search_result blocks. Citations point
- * at whole passages, so smaller passages make citations more precise.
- */
-export function toPassages(content: string, maxLen = 400): string[] {
-  const out: string[] = [];
-  let cur = "";
-  for (const line of content.split("\n")) {
-    if (!line.trim()) continue;
-    if (cur && cur.length + line.length + 1 > maxLen) {
-      out.push(cur);
-      cur = "";
-    }
-    cur = cur ? `${cur}\n${line}` : line;
-  }
-  if (cur) out.push(cur);
-  return out;
-}

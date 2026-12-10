@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { chunkPages, toPassages } from "../src/ingest/chunk.js";
+import { chunkPages } from "../src/ingest/chunk.js";
 import { extract, htmlToLines, itemsToLines, parseCsvLine, removeRepeatedLines, type Page } from "../src/ingest/extract.js";
 
 describe("itemsToLines", () => {
@@ -64,12 +64,6 @@ describe("chunkPages", () => {
       { page: 2, lines: [{ text: para, isTableRow: false }] },
     ]);
     expect(chunks.map((c) => [c.pageStart, c.pageEnd])).toEqual([[1, 1], [2, 2]]);
-  });
-
-  it("splits passages for citations at line boundaries", () => {
-    const passages = toPassages(Array.from({ length: 20 }, (_, i) => `line ${i} ${"y".repeat(50)}`).join("\n"));
-    expect(passages.length).toBeGreaterThan(2);
-    expect(passages.every((p) => p.length <= 400)).toBe(true);
   });
 });
 
