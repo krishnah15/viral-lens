@@ -11,11 +11,14 @@ const Env = z.object({
     .string()
     .default("false")
     .transform((v) => v === "true"),
-  ANTHROPIC_API_KEY: z.string().min(1, "ANTHROPIC_API_KEY is required"),
-  OPENAI_API_KEY: z.string().min(1, "OPENAI_API_KEY is required for embeddings"),
-  ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
-  ANSWER_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
-  EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
+  // Any OpenAI-compatible chat API. Defaults to Groq.
+  GROQ_API_KEY: z.string().min(1, "GROQ_API_KEY is required (get one at https://console.groq.com/keys)"),
+  LLM_BASE_URL: z.string().default("https://api.groq.com/openai/v1"),
+  LLM_MODEL: z.string().default("openai/gpt-oss-120b"),
+  ANSWER_REASONING_EFFORT: z.enum(["low", "medium", "high"]).default("medium"),
+  // Embeddings run locally, inside the API process.
+  EMBEDDING_MODEL: z.string().default("Xenova/bge-small-en-v1.5"),
+  MODEL_CACHE_DIR: z.string().default("./.models"),
   MAX_UPLOAD_MB: z.coerce.number().default(25),
 });
 
@@ -29,5 +32,6 @@ if (!parsed.success) {
 if (!parsed.data.JWT_SECRET) {
   console.warn("JWT_SECRET is not set: using a random secret. Sessions will end when the API restarts.");
 }
+
 export const config = { ...parsed.data, JWT_SECRET: parsed.data.JWT_SECRET ?? randomBytes(32).toString("hex") };
-export const EMBEDDING_DIMS = 1536;
+export const EMBEDDING_DIMS = 384;

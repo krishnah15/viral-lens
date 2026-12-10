@@ -1,5 +1,5 @@
 import { query, toVector, withTransaction } from "../db.js";
-import { embed } from "../lib/embeddings.js";
+import { embedPassages } from "../lib/embeddings.js";
 import { documentOverview } from "../lib/llm.js";
 import { chunkPages } from "./chunk.js";
 import { extract, ExtractionError } from "./extract.js";
@@ -68,7 +68,7 @@ export async function ingest(job: IngestJob) {
 
     // Embed with the document name and page in the text, so questions that name the
     // document match. The stored chunk stays the raw passage.
-    const embeddings = await embed(
+    const embeddings = await embedPassages(
       chunks.map((c) => `${job.documentName}${c.pageStart != null ? ` (page ${c.pageStart})` : ""}\n${c.content}`),
     );
 

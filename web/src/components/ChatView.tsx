@@ -229,7 +229,7 @@ export function ChatView({ conversationId }: { conversationId?: string }) {
                   <UserBubble text={pending.question} />
                   <div>
                     {pending.text ? (
-                      <Markdown text={pending.text + " ▍"} />
+                      <Markdown text={pending.text.replace(/【\s*([\d,\s]+?)(?:†[^】]*)?\s*】/g, "[$1]") + " ▍"} />
                     ) : (
                       <p className="flex items-center gap-2 text-sm text-stone-500">
                         <span className="h-2 w-2 animate-pulse rounded-full bg-stone-400" />

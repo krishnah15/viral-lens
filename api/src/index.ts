@@ -10,6 +10,7 @@ import { documentsRouter } from "./routes/documents.js";
 import { chatRouter } from "./routes/chat.js";
 import { failInterruptedJobs } from "./ingest/pipeline.js";
 import { errorHandler } from "./lib/http.js";
+import { warmUpEmbeddings } from "./lib/embeddings.js";
 
 async function main() {
   await migrate();
@@ -36,6 +37,7 @@ async function main() {
   app.use(errorHandler);
 
   app.listen(config.PORT, () => console.log(`API listening on :${config.PORT}`));
+  warmUpEmbeddings().catch((err) => console.error("Could not load the embedding model:", err.message));
 }
 
 main().catch((err) => {

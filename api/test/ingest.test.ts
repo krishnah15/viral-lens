@@ -47,14 +47,23 @@ describe("chunkPages", () => {
   });
 
   it("keeps page ranges for chunks that span pages", () => {
-    const long = "x".repeat(600);
+    const long = "x".repeat(140); // short pages are merged
     const chunks = chunkPages([
       { page: 1, lines: [{ text: long, isTableRow: false }] },
       { page: 2, lines: [{ text: long, isTableRow: false }] },
       { page: 3, lines: [{ text: long, isTableRow: false }] },
     ]);
-    expect(chunks[0]).toMatchObject({ pageStart: 1, pageEnd: 2 });
-    expect(chunks[chunks.length - 1].pageEnd).toBe(3);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]).toMatchObject({ pageStart: 1, pageEnd: 3 });
+  });
+
+  it("starts a new chunk at a page break once the current chunk is reasonably sized", () => {
+    const para = "y".repeat(500);
+    const chunks = chunkPages([
+      { page: 1, lines: [{ text: para, isTableRow: false }] },
+      { page: 2, lines: [{ text: para, isTableRow: false }] },
+    ]);
+    expect(chunks.map((c) => [c.pageStart, c.pageEnd])).toEqual([[1, 1], [2, 2]]);
   });
 
   it("splits passages for citations at line boundaries", () => {

@@ -56,6 +56,8 @@ export interface Citation {
 export interface Segment {
   text: string;
   citations: Citation[];
+  /** Figures in this sentence that were not found in the passages it cites. */
+  unverified?: string[];
 }
 
 export type AnswerStatus =
@@ -63,7 +65,6 @@ export type AnswerStatus =
   | "unsupported"
   | "not_found"
   | "no_documents"
-  | "refused"
   | "error"
   | "redacted";
 
@@ -72,6 +73,7 @@ export interface Answer {
   segments: Segment[];
   sources: Source[];
   searchQuery?: string;
+  checks?: { invalidCitations: number[]; unverifiedSentences: number };
 }
 
 export interface Message {

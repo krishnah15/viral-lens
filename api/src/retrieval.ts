@@ -1,5 +1,5 @@
 import { query, toVector } from "./db.js";
-import { embed } from "./lib/embeddings.js";
+import { embedQuery } from "./lib/embeddings.js";
 
 export interface RetrievedChunk {
   chunkId: string;
@@ -15,10 +15,11 @@ export interface RetrievedChunk {
 }
 
 const CANDIDATES = 40;
-const FINAL = 10;
+const FINAL = 8;
 const RRF_K = 60;
 /** Below this cosine similarity a chunk only counts if it also matched by keyword. */
-const MIN_SIMILARITY = 0.2;
+// Calibrated for bge-small: unrelated text scores ~0.3-0.45, relevant passages ~0.55+.
+const MIN_SIMILARITY = 0.4;
 
 /**
  * Hybrid search over the user's current document versions.
@@ -33,7 +34,7 @@ export async function retrieve(
   question: string,
   documentIds: string[] | null,
 ): Promise<RetrievedChunk[]> {
-  const [vector] = await embed([question]);
+  const vector = await embedQuery(question);
   const scope = documentIds && documentIds.length ? documentIds : null;
 
   const base = `

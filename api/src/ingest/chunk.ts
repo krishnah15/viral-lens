@@ -93,10 +93,10 @@ export function chunkPages(pages: Page[]): Chunk[] {
   let lastKind: Block["kind"] | null = null;
   let fresh = 0; // lines added since the last flush (not counting the carried-over overlap)
 
-  const flush = () => {
+  const flush = (carry: boolean) => {
     const content = lines.join("\n").trim();
     if (content) chunks.push({ content, pageStart, pageEnd });
-    const tail = lastKind === "text" ? lines[lines.length - 1] : undefined;
+    const tail = carry && lastKind === "text" ? lines[lines.length - 1] : undefined;
     lines = tail && tail.length < 300 ? [tail] : [];
     size = lines.reduce((n, l) => n + l.length + 1, 0);
     pageStart = lines.length ? pageEnd : null;
@@ -105,7 +105,10 @@ export function chunkPages(pages: Page[]): Chunk[] {
 
   for (const b of blocks) {
     const bs = blockSize(b);
-    if (size + bs > TARGET && fresh > 0) flush();
+    // Prefer page boundaries for chunk boundaries, so citations point at the right page.
+    const newPage = b.page !== pageEnd && pageEnd !== null;
+    if (fresh > 0 && newPage && size >= TARGET / 3) flush(false);
+    else if (fresh > 0 && size + bs > TARGET) flush(!newPage);
     if (pageStart === null) pageStart = b.page;
     pageEnd = b.page;
     if (b.kind === "table" && lines.length) lines.push(""); // blank line before a table

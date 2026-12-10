@@ -1,9 +1,9 @@
 import { Router, type Response } from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { query } from "../db.js";
 import { HttpError } from "../lib/http.js";
-import { answerQuestion, describeAnthropicError, standaloneQuery, type HistoryTurn, type Segment } from "../lib/llm.js";
+import { answerQuestion, describeLlmError, standaloneQuery, type HistoryTurn, type Segment } from "../lib/llm.js";
 import { retrieve, type RetrievedChunk } from "../retrieval.js";
 
 export const chatRouter = Router();
@@ -22,10 +22,11 @@ export interface StoredSource {
 }
 
 export interface StoredAnswer {
-  status: "answered" | "unsupported" | "not_found" | "no_documents" | "refused" | "error" | "redacted";
+  status: "answered" | "unsupported" | "not_found" | "no_documents" | "error" | "redacted";
   segments: Segment[];
   sources: StoredSource[];
   searchQuery?: string;
+  checks?: { invalidCitations: number[]; unverifiedSentences: number };
 }
 
 const toStored = (c: RetrievedChunk): StoredSource => ({
@@ -68,7 +69,8 @@ async function ownedDocumentIds(userId: string, ids: string[] | null | undefined
     userId,
     ids,
   ]);
-  return rows.map((r) => r.id);
+  // Nothing the user owns selected means "search everything", never "search nothing".
+  return rows.length ? rows.map((r) => r.id) : null;
 }
 
 chatRouter.post("/", async (req, res) => {
@@ -250,6 +252,7 @@ chatRouter.post("/:id/messages", askLimiter, async (req, res) => {
       segments: result.segments,
       sources,
       searchQuery,
+      checks: result.checks,
     });
     sse(res, "done", { message });
     res.end();
@@ -266,7 +269,7 @@ chatRouter.post("/:id/messages", askLimiter, async (req, res) => {
       return;
     }
     console.error("answer failed:", err instanceof Error ? err.message : err);
-    const text = describeAnthropicError(err);
+    const text = describeLlmError(err);
     const message = await save("", { status: "error", segments: [{ text, citations: [] }], sources: [] }).catch(() => null);
     sse(res, "error", { error: text, message });
     res.end();

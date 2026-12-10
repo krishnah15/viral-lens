@@ -6,6 +6,8 @@ import { query, withTransaction } from "../db.js";
 import { detectKind } from "../ingest/extract.js";
 import { enqueue } from "../ingest/pipeline.js";
 import { HttpError } from "../lib/http.js";
+import { scrubAnswer } from "../lib/scrub.js";
+import type { StoredAnswer } from "./chat.js";
 
 export const documentsRouter = Router();
 
@@ -143,17 +145,25 @@ documentsRouter.delete("/:id", async (req, res) => {
   const redacted = await withTransaction(async (db) => {
     const { rowCount } = await db.query("DELETE FROM documents WHERE id = $1 AND user_id = $2", [id, req.userId]);
     if (!rowCount) throw new HttpError(404, "Document not found.");
-    const r = await db.query(
-      `UPDATE messages
-          SET content = '', answer = jsonb_build_object('status', 'redacted', 'segments', '[]'::jsonb, 'sources', '[]'::jsonb)
-        WHERE user_id = $1 AND role = 'assistant' AND answer->'sources' @> $2::jsonb`,
+    const { rows: affected } = await db.query<{ id: string; answer: StoredAnswer }>(
+      `SELECT id, answer FROM messages
+        WHERE user_id = $1 AND role = 'assistant' AND answer->'sources' @> $2::jsonb FOR UPDATE`,
       [req.userId, JSON.stringify([{ documentId: id }])],
     );
+    let redactedCount = 0;
+    for (const m of affected) {
+      const { answer, redacted } = scrubAnswer(m.answer, id);
+      if (redacted) redactedCount++;
+      await db.query(
+        `UPDATE messages SET answer = $2${redacted ? ", content = ''" : ""} WHERE id = $1`,
+        [m.id, answer],
+      );
+    }
     await db.query(
       "UPDATE conversations SET document_ids = array_remove(document_ids, $2::uuid) WHERE user_id = $1 AND $2::uuid = ANY(document_ids)",
       [req.userId, id],
     );
-    return r.rowCount ?? 0;
+    return redactedCount;
   });
   res.json({ ok: true, redactedAnswers: redacted });
 });

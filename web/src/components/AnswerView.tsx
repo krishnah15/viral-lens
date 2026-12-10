@@ -32,7 +32,8 @@ function toMarkdown(answer: Answer, numberOf: Map<number, number>) {
       if (nums.length === 0) return seg.text;
       // Keep the marker on the same line as the text it supports.
       const trailing = seg.text.match(/\s*$/)?.[0] ?? "";
-      return seg.text.trimEnd() + nums.map((n) => ` [${n}](#cite-${n})`).join("") + trailing;
+      const flag = seg.unverified?.length ? "-unverified" : "";
+      return seg.text.trimEnd() + nums.map((n) => ` [${n}](#cite-${n}${flag})`).join("") + trailing;
     })
     .join("");
 }
@@ -45,15 +46,20 @@ export function Markdown({ text, onCite }: { text: string; onCite?: (n: number) 
         components={{
           a: ({ href, children }) => {
             if (href?.startsWith("#cite-")) {
-              const n = Number(href.slice(6));
+              const n = parseInt(href.slice(6), 10);
+              const unverified = href.endsWith("-unverified");
               return (
                 <button
                   type="button"
                   onClick={() => onCite?.(n)}
-                  className="mx-0.5 inline-flex h-5 min-w-5 -translate-y-px items-center justify-center rounded-md bg-stone-200 px-1 align-middle text-[11px] font-semibold text-stone-700 hover:bg-stone-900 hover:text-white"
-                  aria-label={`Show source ${n}`}
+                  title={unverified ? "A figure in this sentence was not found in this source. Check it." : `Show source ${n}`}
+                  className={`mx-0.5 inline-flex h-5 min-w-5 -translate-y-px items-center justify-center rounded-md px-1 align-middle text-[11px] font-semibold hover:bg-stone-900 hover:text-white ${
+                    unverified ? "bg-amber-200 text-amber-900 ring-1 ring-amber-400" : "bg-stone-200 text-stone-700"
+                  }`}
+                  aria-label={unverified ? `Show source ${n} (figure not verified)` : `Show source ${n}`}
                 >
                   {n}
+                  {unverified && "!"}
                 </button>
               );
             }
@@ -76,7 +82,6 @@ const BANNERS: Partial<Record<Answer["status"], { cls: string; text: string }>> 
     cls: "bg-amber-50 text-amber-900",
     text: "This answer isn't linked to any passage in your documents. Don't rely on it without checking the documents yourself.",
   },
-  refused: { cls: "bg-stone-100 text-stone-700", text: "This request couldn't be answered." },
 };
 
 export function AnswerView({ answer, onOpen }: { answer: Answer; onOpen: (s: OpenSource) => void }) {
@@ -100,10 +105,17 @@ export function AnswerView({ answer, onOpen }: { answer: Answer; onOpen: (s: Ope
   const cited = [...numberOf].map(([idx, n]) => ({ idx, n, s: answer.sources[idx] }));
   const outdated = [...new Set(cited.filter((c) => c.s.outdated).map((c) => c.s.documentName))];
   const banner = BANNERS[answer.status];
+  const unverified = [...new Set(answer.segments.flatMap((s) => s.unverified ?? []))];
 
   return (
     <div>
       {banner && <p className={`mb-2 rounded-lg px-3 py-2 text-sm ${banner.cls}`}>{banner.text}</p>}
+      {unverified.length > 0 && (
+        <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Check before relying on this: {unverified.length === 1 ? "the figure" : "the figures"}{" "}
+          <strong>{unverified.join(", ")}</strong> could not be found in the cited passages (marked with !).
+        </p>
+      )}
       {outdated.length > 0 && (
         <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           A newer version of {outdated.join(", ")} has been uploaded since this answer. Ask again to get an answer from the
