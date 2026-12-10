@@ -73,7 +73,7 @@ export interface Answer {
   segments: Segment[];
   sources: Source[];
   searchQuery?: string;
-  checks?: { invalidCitations: number[]; unverifiedSentences: number };
+  checks?: { invalidCitations: number[]; unverifiedSentences: number; uncitedFigures?: string[] };
 }
 
 export interface Message {

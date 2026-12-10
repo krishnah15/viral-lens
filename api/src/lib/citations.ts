@@ -27,6 +27,8 @@ export interface Segment {
 
 export interface ParsedAnswer {
   segments: Segment[];
+  /** Figures that appear in text with no citation at all. */
+  uncitedFigures: string[];
   invalidCitations: number[];
   citedCount: number;
   unverifiedCount: number;
@@ -120,9 +122,16 @@ export function parseAnswer(raw: string, passages: string[]): ParsedAnswer {
       }
       continue;
     }
-    const sentence = lastSentence(before);
+    // A marker covers the line it sits on. Earlier lines without their own marker stay uncited.
+    const nl = before.trimEnd().lastIndexOf("\n");
+    let cited = before;
+    if (nl >= 0) {
+      segments.push({ text: before.slice(0, nl + 1), citations: [] });
+      cited = before.slice(nl + 1);
+    }
+    const sentence = lastSentence(cited);
     segments.push({
-      text: before,
+      text: cited,
       citations: valid.map((n) => ({ source: n - 1, quote: bestLines(sentence, passages[n - 1]) })),
     });
   }
@@ -143,6 +152,13 @@ export function parseAnswer(raw: string, passages: string[]): ParsedAnswer {
     }
   }
 
+  // Figures stated without any citation cannot be traced to a document.
+  const uncitedFigures = new Set<string>();
+  for (const seg of segments) {
+    if (seg.citations.length) continue;
+    for (const f of figures(seg.text)) uncitedFigures.add(f);
+  }
+
   // Merge neighbouring uncited segments.
   const merged: Segment[] = [];
   for (const s of segments) {
@@ -153,6 +169,7 @@ export function parseAnswer(raw: string, passages: string[]): ParsedAnswer {
 
   return {
     segments: merged,
+    uncitedFigures: [...uncitedFigures],
     invalidCitations: [...invalid],
     citedCount: merged.filter((s) => s.citations.length).length,
     unverifiedCount,

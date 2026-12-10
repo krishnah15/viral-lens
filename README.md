@@ -74,6 +74,8 @@ nothing relevant, the model is not called at all.
 - citations to sources that weren't provided are dropped;
 - every figure in a cited sentence (amounts, dates, percentages, durations) must appear in a passage it cites;
   if not, the citation is marked `!` and the user is told which figure to check;
+- figures stated with no citation at all (for example in a table the model forgot to cite) are listed so the
+  user can check them;
 - an answer with no citations at all is shown with a warning not to rely on it.
 
 Clicking a citation opens the passage with the supporting lines highlighted, plus the document name, version

@@ -26,7 +26,7 @@ export interface StoredAnswer {
   segments: Segment[];
   sources: StoredSource[];
   searchQuery?: string;
-  checks?: { invalidCitations: number[]; unverifiedSentences: number };
+  checks?: { invalidCitations: number[]; unverifiedSentences: number; uncitedFigures: string[] };
 }
 
 const toStored = (c: RetrievedChunk): StoredSource => ({

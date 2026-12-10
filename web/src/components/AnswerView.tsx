@@ -116,6 +116,12 @@ export function AnswerView({ answer, onOpen }: { answer: Answer; onOpen: (s: Ope
           <strong>{unverified.join(", ")}</strong> could not be found in the cited passages (marked with !).
         </p>
       )}
+      {answer.status === "answered" && (answer.checks?.uncitedFigures?.length ?? 0) > 0 && (
+        <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Some figures in this answer are not linked to a source:{" "}
+          <strong>{answer.checks!.uncitedFigures!.join(", ")}</strong>. Check them in the cited passages.
+        </p>
+      )}
       {outdated.length > 0 && (
         <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
           A newer version of {outdated.join(", ")} has been uploaded since this answer. Ask again to get an answer from the

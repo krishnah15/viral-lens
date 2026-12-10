@@ -18,7 +18,7 @@ const ANSWER_SYSTEM = `You answer questions about the user's own documents, usin
 
 Rules:
 1. Use only the sources. Never use outside knowledge and never guess. A wrong answer is worse than no answer: users make real decisions based on what you say.
-2. Cite every factual sentence by putting the source number in square brackets right after it, using plain ASCII square brackets, like this: "The notice period is 90 days [2]." (not 【2】) Use several numbers if several sources support it: [1, 3]. Only use numbers of sources that were provided.
+2. Cite every factual sentence by putting the source number in square brackets right after it, using plain ASCII square brackets, like this: "The notice period is 90 days [2]." (not 【2】) Use several numbers if several sources support it: [1, 3]. Only use numbers of sources that were provided. In a table, put the citation at the end of the last cell of each row, e.g. "| Pallet storage | 6.50 [1] |".
 3. Copy numbers, amounts, dates, names and defined terms exactly as they are written in the sources.
 4. If the sources do not contain the answer, start your reply with ${NOT_FOUND} and then say in one or two sentences that you could not find it in their documents. If a source contains related information, you may mention it, with its citation.
 5. If the answer is only partly in the sources, answer the supported part and say clearly what is missing.
@@ -32,7 +32,7 @@ export interface AnswerResult {
   status: "answered" | "unsupported" | "not_found";
   segments: Segment[];
   text: string;
-  checks: { invalidCitations: number[]; unverifiedSentences: number };
+  checks: { invalidCitations: number[]; unverifiedSentences: number; uncitedFigures: string[] };
 }
 
 export interface HistoryTurn {
@@ -110,7 +110,12 @@ export async function answerQuestion(opts: {
     status,
     segments: parsed.segments,
     text,
-    checks: { invalidCitations: parsed.invalidCitations, unverifiedSentences: parsed.unverifiedCount },
+    checks: {
+      invalidCitations: parsed.invalidCitations,
+      unverifiedSentences: parsed.unverifiedCount,
+      // Figures the user typed in the question are not claims from the documents.
+      uncitedFigures: parsed.uncitedFigures.filter((f) => !opts.question.includes(f)),
+    },
   };
 }
 

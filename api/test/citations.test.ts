@@ -28,6 +28,11 @@ describe("parseAnswer", () => {
     expect(r.unverifiedCount).toBe(0);
   });
 
+  it("collects figures stated without any citation", () => {
+    const r = parseAnswer("| Pallet | 6.50 |\n| Gold | 1,200 [2] |", passages);
+    expect(r.uncitedFigures).toEqual(["6.50"]);
+  });
+
   it("drops citations to sources that were not provided", () => {
     const r = parseAnswer("Something [7]. Another thing [1, 7].", passages);
     expect(r.invalidCitations).toEqual([7]);

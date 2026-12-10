@@ -54,6 +54,9 @@ export function ChatView({ conversationId }: { conversationId?: string }) {
               createdAt: new Date().toISOString(),
             };
             setMessages((m) => [...m, userMsg, ...(reply ? [reply] : [])]);
+            setConversation((c) =>
+              c && c.title === "New chat" ? { ...c, title: question.length > 60 ? `${question.slice(0, 57)}...` : question } : c,
+            );
             if (ev.event === "error" && !reply) setError(ev.data.error);
             setPending(null);
           }
